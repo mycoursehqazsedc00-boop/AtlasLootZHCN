@@ -2033,16 +2033,19 @@ function AtlasLootItem_OnClick()
 		if IsShiftKeyDown() then
 			local spellID = tonumber(string.sub(this.itemID, 2))
 			local craftitem = tonumber(GetSpellInfoAtlasLootDB["craftspells"][spellID]["craftItem"])
-			local craftname = GetItemInfo(craftitem or 0)
+			-- ZHCN PATCH: use the button's own displayed name ("name", which may be a
+			-- translated Chinese name) instead of GetItemInfo's client-cached English name,
+			-- same reasoning as the other display-priority patches.
+			local craftname = craftitem and craftitem ~= 0 and GetItemInfo(craftitem)
 			if WIM_EditBoxInFocus then
 				if craftitem and craftitem ~= 0 and craftname then
-					WIM_EditBoxInFocus:Insert(color.."|Hitem:"..craftitem..":0:0:0|h["..craftname.."]|h|r")
+					WIM_EditBoxInFocus:Insert(color.."|Hitem:"..craftitem..":0:0:0|h["..name.."]|h|r")
 				else
 					WIM_EditBoxInFocus:Insert(color.."|Henchant:"..spellID.."|h["..name.."]|h|r")
 				end
 			elseif ChatFrameEditBox:IsVisible() then
 				if craftitem and craftitem ~= 0 and craftname then
-					ChatFrameEditBox:Insert(color.."|Hitem:"..craftitem..":0:0:0|h["..craftname.."]|h|r")
+					ChatFrameEditBox:Insert(color.."|Hitem:"..craftitem..":0:0:0|h["..name.."]|h|r")
 				else
 					ChatFrameEditBox:Insert(color.."|Henchant:"..spellID.."|h["..name.."]|h|r")
 				end
