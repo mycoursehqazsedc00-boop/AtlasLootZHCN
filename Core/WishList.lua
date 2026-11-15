@@ -1,297 +1,215 @@
---File containing functions related to the wish list.
+-- File containing functions related to the wish list.
+local L = AtlasLoot.L
 
-local AL = AtlasLoot.L
-
-AtlasLoot_WishList = nil
+AtlasLoot.WishList = nil
 local currentPage = 1
 
 -- Colours stored for code readability
 local GREY = "|cff999999"
-local RED = "|cffff0000"
+local RED = RED_FONT_COLOR_CODE
 local WHITE = "|cffFFFFFF"
-local GREEN = "|cff1eff00"
+local GREEN = GREEN_FONT_COLOR_CODE
 local PURPLE = "|cff9F3FFF"
 local BLUE = "|cff0070dd"
 local ORANGE = "|cffFF8400"
 
---[[
-AtlasLoot_ShowWishList()
-Displays the WishList
-]]
-function AtlasLoot_ShowWishList()
-	AtlasLoot_ShowItemsFrame("WishList", "WishListPage"..currentPage)
-	CloseDropDownMenus()
-	AtlasLootDefaultFrame_SubMenu:Disable()
-	AtlasLootDefaultFrame_SelectedTable:Hide()
-	AtlasLootQuickLooksButton:Hide()
-	AtlasLoot_QuickLooks:Hide()
+function AtlasLoot.ShowWishList()
+    AtlasLoot.Hewdrop:Close(1)
+    AtlasLoot.ShowItemsFrame("WishListPage"..currentPage)
+end
+
+function AtlasLoot.AddToWishlist(itemID, itemTexture, itemName, extraText, sourcePage)
+    -- print(itemID, itemTexture, itemName, extraText, sourcePage)
+    for _, v in ipairs(AtlasLootCharDB["WishList"]) do
+        if v[2] == itemID then
+            DEFAULT_CHAT_FRAME:AddMessage("["..ORANGE..L["AtlasLoot"].."|r] "..AtlasLoot.DecompressText(itemName)..RED..L[" already in the WishList!"])
+            return
+        end
+    end
+    table.insert(AtlasLootCharDB["WishList"], { 0, itemID, itemTexture, itemName, extraText, sourcePage })
+    DEFAULT_CHAT_FRAME:AddMessage("["..ORANGE..L["AtlasLoot"].."|r] "..AtlasLoot.DecompressText(itemName)..L[" added to the WishList."])
+    AtlasLoot.WishList = AtlasLoot.CategorizeWishList(AtlasLootCharDB["WishList"])
+end
+
+function AtlasLoot.DeleteFromWishList(itemID)
+    if itemID and itemID == 0 then return end
+    for i, v in ipairs(AtlasLootCharDB["WishList"]) do
+        if v[2] == itemID then
+            DEFAULT_CHAT_FRAME:AddMessage("["..ORANGE..L["AtlasLoot"].."|r] "..AtlasLoot.DecompressText(v[4])..L[" deleted from the WishList."])
+            table.remove(AtlasLootCharDB["WishList"], i)
+            break
+        end
+    end
+    AtlasLoot.WishList = AtlasLoot.CategorizeWishList(AtlasLootCharDB["WishList"])
+    AtlasLoot.ShowItemsFrame("WishListPage"..currentPage)
 end
 
 --[[
-AtlasLoot_AddToWishlist(itemID, itemTexture, itemName, lootPage, sourcePage)
-Looks for an empty slot in the wishlist and slots the item in
+Sorts by rarity (higher quality first), then alphabetically (from A to Z).
+returns true if `a` should come before `b`
 ]]
-function AtlasLoot_AddToWishlist(itemID, itemTexture, itemName, extraText, sourcePage)
-	for _, v in ipairs(AtlasLootCharDB["WishList"]) do
-		if v[1] == itemID then
-			DEFAULT_CHAT_FRAME:AddMessage(BLUE..AL["AtlasLoot"]..": "..AtlasLoot_FixText(itemName)..RED..AL[" already in the WishList!"])
-			return
-		end
-	end
-	table.insert(AtlasLootCharDB["WishList"], { itemID, itemTexture, itemName, extraText, sourcePage })
-	DEFAULT_CHAT_FRAME:AddMessage(BLUE..AL["AtlasLoot"]..": "..AtlasLoot_FixText(itemName)..GREY..AL[" added to the WishList."])
-	AtlasLoot_WishList = AtlasLoot_CategorizeWishList(AtlasLootCharDB["WishList"])
-end
-
---[[
-AtlasLoot_DeleteFromWishList(itemID)
-Deletes the specified items from the wishlist
-]]
-function AtlasLoot_DeleteFromWishList(itemID)
-	if itemID and itemID == 0 then return end
-	for i, v in ipairs(AtlasLootCharDB["WishList"]) do
-		if v[1] == itemID then
-			DEFAULT_CHAT_FRAME:AddMessage(RED..AL["AtlasLoot"]..": "..AtlasLoot_FixText(v[3])..GREY..AL[" deleted from the WishList."])
-			table.remove(AtlasLootCharDB["WishList"], i)
-			break
-		end
-	end
-	AtlasLoot_WishList = AtlasLoot_CategorizeWishList(AtlasLootCharDB["WishList"])
-	AtlasLootItemsFrame:Hide()
-	AtlasLoot_ShowItemsFrame("WishList", "WishListPage"..currentPage)
-end
-
---[[
-AtlasLoot_WishListSort()
-Sorts the Wishlist
-]]
-function AtlasLoot_WishListSort()
-	local j = 0
-	local P = 2
-	local temp = {}
-	local check = false
-
-	while (P < 31) do
-		temp = AtlasLootCharDB["WishList"][P]
-		j = P
-		check = AtlasLoot_WishListSortCheck(AtlasLootCharDB["WishList"][j - 1], temp)
-		while ((j > 1) and check) do
-			AtlasLootCharDB["WishList"][j] = AtlasLootCharDB["WishList"][j - 1]
-			j = j - 1
-			check = AtlasLoot_WishListSortCheck(AtlasLootCharDB["WishList"][j - 1], temp)
-		end
-		AtlasLootCharDB["WishList"][j] = temp
-		P = P + 1
-	end
-end
-
---[[
-AtlasLoot_WishListSortCheck(temp1, temp2)
-Checks if temp1 > temp2
-Sorts by rarity, then alphabetically.
-]]
-function AtlasLoot_WishListSortCheck(temp1, temp2)
-	if (temp1 == nil) then
-		return false
-	elseif (temp2 == nil) then
-		return false
-	end
-	if temp2[1] == 0 then
-		return false
-	elseif temp1[1] == 0 then
-		return true
-	else
-		local prefix1 = string.lower(string.sub(temp1[3], 1, 10))
-		local prefix2 = string.lower(string.sub(temp2[3], 1, 10))
-		if prefix1 ~= prefix2 then
-			if prefix1 == "|cffff0000" then
-				return false
-			elseif (prefix1 == "|cffff8000") and (prefix2 ~= "|cffff0000") then
-				return false
-			elseif (prefix1 == "|cffa335ee") then
-				if (prefix2 == "|cffff8000") or (prefix2 == "|cffff0000") then
-					return true
-				else
-					return false
-				end
-			elseif (prefix1 == "|cff0070dd") then
-				if (prefix2 == "|cffa335ee") or (prefix2 == "|cffff8000") or (prefix2 == "|cffff0000") then
-					return true
-				else
-					return false
-				end
-			elseif (prefix1 == "|cff1eff00") then
-				if (prefix2 == "|cffffffff") or (prefix2 == "|cff9d9d9d") then
-					return false
-				else
-					return true
-				end
-			elseif (prefix1 == "|cff9d9d9d") then
-				return true
-			elseif (prefix1 == "|cffffffff") and (prefix2 ~= "|cff9d9d9d") then
-				return true
-			else
-				return false
-			end
-		else
-			if (temp1[3] > temp2[3]) then
-				return true
-			else
-				return false
-			end
-		end
-	end
-end
-
---[[
-local RecursiveSearchZoneName(dataTable, zoneID):
-A recursive function iterate AtlasLoot_HewdropDown table for the zone name
-]]
-do
-	local cache = {}
-	local function RecursiveSearchZoneName(dataTable, zoneID)
-		if (dataTable[2] == zoneID) then
-			cache[zoneID] = dataTable[1]
-			return dataTable[1]
-		end
-		for _, v in pairs(dataTable) do
-			if type(v) == "table" then
-				local result = RecursiveSearchZoneName(v, zoneID)
-				if result then
-					cache[zoneID] = result
-					return result
-				end
-			end
-		end
-	end
-	--[[
-	AtlasLoot_GetWishListSubheading(dataID):
-	Iterating through dropdown data tables to search backward for zone name with specified dataID
-	]]
-	function AtlasLoot_GetWishListSubheading(dataID)
-		if cache[dataID] then return cache[dataID] end
-		local zoneID
-		for subKey, subTable in pairs(AtlasLoot_HewdropDown_SubTables) do
-			for _, t in ipairs(subTable) do
-				if t[2] == dataID then
-					zoneID = subKey
-					break
-				end
-			end
-			if zoneID then break end
-		end
-		return RecursiveSearchZoneName(AtlasLoot_HewdropDown, zoneID or dataID)
-	end
+function AtlasLoot.WishListSortCheck(a, b)
+    local nameA, nameB = a[4], b[4]
+    local _, _, qualityA = string.find(nameA, "^=q(%d)=")
+    local _, _, qualityB = string.find(nameB, "^=q(%d)=")
+    qualityA, qualityB = tonumber(qualityA) or 0, tonumber(qualityB) or 0
+    if qualityA == qualityB then
+        return nameA < nameB
+    else
+        return qualityA > qualityB
+    end
 end
 
 do
-	local cache = {}
-	function AtlasLoot_GetWishListSubheadingBoss(dataID)
-		if cache[dataID] then return cache[dataID] end
-		local zoneID
-		for i, v in pairs(AtlasLoot_TableNamesBoss) do
-			for j, k in pairs(v) do
-				if dataID == j then
-					zoneID = k[1]
-					break
-				end
-			end
-		end
-		cache[dataID] = zoneID
-		return zoneID
-	end
+    local cache = {}
+    -- A recursive function iterate AtlasLoot_HewdropDown table for the zone name
+    local function RecursiveSearchZoneName(dataTable, zoneID)
+        if (dataTable[2] == zoneID) then
+            cache[zoneID] = dataTable[1]
+            return dataTable[1]
+        end
+        for _, v in pairs(dataTable) do
+            if type(v) == "table" then
+                local result = RecursiveSearchZoneName(v, zoneID)
+                if result then
+                    cache[zoneID] = result
+                    return result
+                end
+            end
+        end
+    end
+    -- Iterating through dropdown data tables to search backward for zone name with specified dataID
+    function AtlasLoot.GetWishListSubheading(dataID)
+        if cache[dataID] then return cache[dataID] end
+        local zoneID
+        for subKey, subTable in pairs(AtlasLoot_HewdropDown_SubTables) do
+            for _, t in ipairs(subTable) do
+                if t[2] == dataID then
+                    zoneID = subKey
+                    break
+                end
+            end
+            if zoneID then break end
+        end
+        return RecursiveSearchZoneName(AtlasLoot_HewdropDown, zoneID or dataID)
+    end
 end
 
-function GetLootTableParent(dataID)
-	if not dataID then return end
-	local parentID
-	for i, v in pairs(AtlasLoot_TableNamesBoss) do
-		for j, k in pairs(v) do
-			if dataID == j then
-				parentID = i
-				break
-			end
-		end
-	end
-	return parentID
+function AtlasLoot.GetWishListSubheadingBoss(dataID)
+    local bossName = AtlasLoot_TableNames[dataID] and AtlasLoot_TableNames[dataID][1]
+    return bossName
+end
+
+-- TODO: this is not translated
+function AtlasLoot.GetLootTableParentName(dataID)
+    if not dataID then return end
+    local name
+    for i, v in pairs(AtlasLoot_TableNamesBoss) do
+        for j, k in pairs(v) do
+            if dataID == j then
+                name = i
+                break
+            end
+        end
+    end
+    return name
 end
 
 --[[
-AtlasLoot_CategorizeWishList(wlTable):
 Group items with zone/event name etc, and format them by adding subheadings and empty lines
 This function returns a single table with all items, use AtlasLoot_GetWishListPage to split it
-wlTable: is AtlasLootCharDB["WishList"], parameterized for flexible
 ]]
-function AtlasLoot_CategorizeWishList(wlTable)
-	local subheadings, categories, result = {}, {}, {}
+---@param info table AtlasLootCharDB["WishList"] or AtlasLootCharDB["SearchResult"]
+function AtlasLoot.CategorizeWishList(info)
+    local subheadings, categories, result = {}, {}, {}
 
-	for _, v in pairs(wlTable) do
-		if v[5] and v[5] ~= "" then
-			local _, _, dataID = strfind(v[5], "^(.+)|.+")
-			-- Build subheading table
-			if not subheadings[dataID] then
-				if AtlasLootCharDB.WishlistGroupedByDungeon then
-					subheadings[dataID] = GetLootTableParent(dataID)
-				else
-					subheadings[dataID] = AtlasLoot_GetWishListSubheadingBoss(dataID)
-				end
-				-- If search failed, replace ID like "Aldor2" to "Aldor1" and try again
-				if not subheadings[dataID] and string.find(dataID, "^%a+%d?$") then
-					subheadings[dataID] = AtlasLoot_GetWishListSubheading(string.sub(dataID, 1, string.len(dataID) - 1).."1")
-				end
-				-- If still cant find it, mark it with Unknown
-				if not subheadings[dataID] then subheadings[dataID] = AL["Unknown"] end
-			end
-			-- Build category tables
-			if not categories[subheadings[dataID]] then categories[subheadings[dataID]] = {} end
-			table.insert(categories[subheadings[dataID]], v)
-		end
-	end
+    for k, v in pairs(info) do
+        -- placeholder button indexes
+        if table.getn(v) < 6 then
+            table.insert(info[k], 1, 0)
+        else
+            info[k][1] = 0
+        end
+        local sourcePage = v[6]
+        if sourcePage and sourcePage ~= "" then
+            local dataID = string.gsub(sourcePage, "^(.+)|.+$", "%1", 1)
+            -- Build subheading table
+            if not subheadings[dataID] then
+                if AtlasLootCharDB.WishlistGroupedByDungeon then
+                    subheadings[dataID] = AtlasLoot.GetLootTableParentName(dataID) or (AtlasLoot_TableNames[dataID] and AtlasLoot_TableNames[dataID][1])
+                else
+                    subheadings[dataID] = AtlasLoot.GetWishListSubheadingBoss(dataID)
+                end
+                -- If still cant find it, mark it with Unknown
+                if not subheadings[dataID] then subheadings[dataID] = L["Unknown"] end
+            end
+            -- Build category tables
+            if not categories[subheadings[dataID]] then categories[subheadings[dataID]] = {} end
+            table.insert(categories[subheadings[dataID]], v)
+        end
+    end
 
-	-- Sort and flatten categories
-	for k, v in pairs(categories) do
-		-- Add a empty line between categories when in a same column
-		if table.getn(result) > 1 and (table.getn(result) - math.floor(table.getn(result) / 15) * 15) > 0 then table.insert(result, { 0, "", "", "" }) end
-		-- If a subheading is on the last row of a column, push it to next column
-		if ((table.getn(result) + 1) - math.floor((table.getn(result) + 1) / 15) * 15) == 0 then table.insert(result, { 0, "", "", "" }) end
-		-- Subheading
+    -- Sort and flatten categories
+    for text, data in pairs(categories) do
+        -- Add a empty line between categories when in a same column
+        if table.getn(result) > 1 and (table.getn(result) - math.floor(table.getn(result) / 15) * 15) > 0 then table.insert(result, { 0, 0, "", "", "", "" }) end
+        -- If a subheading is on the last row of a column, push it to next column
+        if ((table.getn(result) + 1) - math.floor((table.getn(result) + 1) / 15) * 15) == 0 then table.insert(result, { 0, 0, "", "", "", "" }) end
 
-		-- some debug code that I've used to fix WishList errors before due to people adding drops to AtlasLoot incorrectly.
-		local box = k or "Unknown"
-		local cat = categories[k][1][5] or "Unknown"
-		_, _, cat = strfind(cat, "^(.+)|.+")
-		local parent = GetLootTableParent(cat) or "Unknown"
-		--print("box: "..box.." - cat: "..cat)
-		table.insert(result, { 0, "INV_Box_01", "=q6="..box, "=q0="..parent })
+        local sourcePage = data[1][6] or ""
+        local dataID = string.gsub(sourcePage, "^(.+)|.+$", "%1", 1)
+        -- local dataSource = string.gsub(sourcePage, "^.+|(.+)$", "%1", 1)
+        -- print(string.format("text: %s sourcePage: %s", tostring(text), tostring(sourcePage)))
+        if AtlasLootCharDB.WishlistGroupedByDungeon then
+            table.insert(result, { 0, 0, "", "=q6="..text, "" })
+        else
+            local subtext = AtlasLoot.GetLootTableParentName(dataID) or L["Unknown"]
+            table.insert(result, { 0, 0, "", "=q6="..text, "=q0="..subtext })
+        end
 
-		--table.insert(result, { 0, "INV_Box_01", "=q6="..k, "=q0="..GetLootTableParent(strsplit("|", categories[k][1][5])) })
-		-- Sort first then add items
-		table.sort(v, AtlasLoot_WishListSortCheck) -- not works?
-		for i = 1, table.getn(v) do table.insert(result, v[i]) end
-	end
-	collectgarbage()
-	return result
+        table.sort(data, AtlasLoot.WishListSortCheck)
+        for i = 1, table.getn(data) do
+            if AtlasLootCharDB.WishlistGroupedByDungeon then
+                sourcePage = data[i][6]
+                dataID = string.gsub(sourcePage, "^(.+)|.+$", "%1", 1)
+                -- dataSource = string.gsub(sourcePage, "^.+|(.+)$", "%1", 1)
+                local bossName = AtlasLoot.GetWishListSubheadingBoss(dataID)
+                if bossName then data[i][5] = bossName end
+            end
+            table.insert(result, data[i])
+        end
+    end
+
+    -- set correct button indexes
+    local buttonIndex = 1
+    for i = 1, table.getn(result) do
+        result[i][1] = buttonIndex
+        buttonIndex = buttonIndex + (buttonIndex < 30 and 1 or -29)
+    end
+
+    return result
 end
 
+local WishListSlice = {}
 --[[
-AtlasLoot_GetWishListPage(page):
-Return partial data of WishList table
-page: the page number needed
+Return partial data of WishList/SearchResult table
 ]]
-function AtlasLoot_GetWishListPage(page)
-	if not AtlasLoot_WishList then AtlasLoot_WishList = AtlasLoot_CategorizeWishList(AtlasLootCharDB["WishList"]) end
-	-- Calc for maximal pages
-	local pageMax = math.ceil(table.getn(AtlasLoot_WishList) / 30)
-	if page < 1 then page = 1 end
-	if page > pageMax then page = pageMax end
-	currentPage = page
+---@param page number the page number needed
+function AtlasLoot.GetWishListPage(page)
+    if not AtlasLoot.WishList then AtlasLoot.WishList = AtlasLoot.CategorizeWishList(AtlasLootCharDB["WishList"]) end
 
-	-- Table copy
-	local result = {}
-	local start = (page - 1) * 30 + 1
-	for i = start, start + 29 do
-		if not AtlasLoot_WishList[i] then break end
-		table.insert(result, AtlasLoot_WishList[i])
-	end
-	return result, pageMax
+    -- Calc for maximal pages
+    local pageMax = math.ceil(table.getn(AtlasLoot.WishList) / 30)
+    if page < 1 then page = 1 end
+    if page > pageMax then page = pageMax end
+    currentPage = page
+
+    AtlasLoot.wipe(WishListSlice)
+    local start = (page - 1) * 30 + 1
+    for i = start, start + 29 do
+        if not AtlasLoot.WishList[i] then break end
+        table.insert(WishListSlice, AtlasLoot.WishList[i])
+    end
+
+    return WishListSlice, pageMax
 end
