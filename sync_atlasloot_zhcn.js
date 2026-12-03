@@ -1702,45 +1702,69 @@ function syncLocaleFiles() {
   fs.writeFileSync(path.join(CN_DIR, 'Locale', 'ItemNameOverrides.lua'), overrideLines.join('\n'), 'utf8');
 
   // 8.4 Update WoWTranslate/WoWTranslate_ItemData.lua if present
-  // Note: WoWTranslate_ItemData.lua format is [itemID]="ChineseName",
+  // Schema:
+  //   WoWTranslate_ItemEN = { [itemID] = "EnglishName", ... }
+  //   WoWTranslate_ItemZH = { ["ChineseName"] = "EnglishName", ... }
   if (fs.existsSync(WOWTRANSLATE_ITEMS_PATH)) {
-    let wtContent = fs.readFileSync(WOWTRANSLATE_ITEMS_PATH, 'utf8');
-    // Replace any existing [id]="EnglishName" or SEED_ITEMS[id] with official Capycraft Chinese name
-    wtContent = wtContent.replace(/\[(\d+)\]\s*=\s*"((?:[^"\\]|\\.)*)"/g, (full, idStr, oldVal) => {
-      const id = Number(idStr);
-      const zh = SEED_ITEMS[id] || zhItemMap.get(id);
-      if (zh && hasCJK(zh) && (!hasCJK(oldVal) || SEED_ITEMS[id])) {
-        return `[${id}]="${escapeLuaString(zh)}"`;
-      }
-      return full;
-    });
-    // Also remove any mistakenly appended table-style entries `[id] = {"..."},` from earlier run and re-add in `[id]="...",` format
-    wtContent = wtContent.replace(/\s*-- Synced from AtlasLootZHCN[\s\S]*?\}\s*$/, '\n}\n');
+    const wtContent = fs.readFileSync(WOWTRANSLATE_ITEMS_PATH, 'utf8');
+    const itemEN = new Map();
+    const itemZH = new Map();
 
-    const existingWtIds = new Set();
-    for (const wm of wtContent.matchAll(/\[(\d+)\]\s*=/g)) {
-      existingWtIds.add(Number(wm[1]));
-    }
-    const newWtLines = [];
-    for (const id of sortedItemIds) {
-      if (!existingWtIds.has(id)) {
-        const name = zhItemMap.get(id);
-        if (name && hasCJK(name)) {
-          newWtLines.push(`[${id}]="${escapeLuaString(name)}",`);
-        }
+    // Preserve any existing valid (non-CJK) English itemID -> name entries in WoWTranslate_ItemEN
+    const zhSectionIdx = wtContent.indexOf('WoWTranslate_ItemZH');
+    const enSection = zhSectionIdx !== -1 ? wtContent.slice(0, zhSectionIdx) : wtContent;
+    const zhSection = zhSectionIdx !== -1 ? wtContent.slice(zhSectionIdx) : '';
+
+    for (const m of enSection.matchAll(/\[(\d+)\]\s*=\s*"((?:[^"\\]|\\.)*)"/g)) {
+      const id = Number(m[1]);
+      const val = unescapeLuaString(m[2]).trim();
+      if (id > 0 && val && !hasCJK(val)) {
+        itemEN.set(id, val);
       }
     }
-    if (newWtLines.length > 0) {
-      const lastBrace = wtContent.lastIndexOf('}');
-      if (lastBrace !== -1) {
-        wtContent =
-          wtContent.slice(0, lastBrace) +
-          '-- Synced from AtlasLootZHCN\n' +
-          newWtLines.join('\n') +
-          '\n}\n';
+
+    // Preserve all existing valid ["ChineseName"] = "EnglishName" entries in WoWTranslate_ItemZH
+    for (const m of zhSection.matchAll(/\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"/g)) {
+      const zh = unescapeLuaString(m[1]).trim();
+      const en = unescapeLuaString(m[2]).trim();
+      if (zh && en && hasCJK(zh) && !hasCJK(en)) {
+        itemZH.set(zh, en);
       }
     }
-    fs.writeFileSync(WOWTRANSLATE_ITEMS_PATH, wtContent, 'utf8');
+
+    // Merge all AtlasLoot (EN) + AtlasLootZHCN (ZH) item pairs
+    for (const [id, enNameRaw] of enItemNameById.entries()) {
+      const enName = (enNameRaw || '').trim();
+      if (!enName || hasCJK(enName)) continue;
+      itemEN.set(id, enName);
+      const zhName = (SEED_ITEMS[id] || zhItemMap.get(id) || '').trim();
+      if (zhName && hasCJK(zhName)) {
+        itemZH.set(zhName, enName);
+      }
+    }
+
+    const sortedEnIds = Array.from(itemEN.keys()).sort((a, b) => a - b);
+    const sortedZhKeys = Array.from(itemZH.keys()).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+    const outLines = [
+      '-- WoWTranslate_ItemData.lua (synced from AtlasLoot EN and AtlasLootZHCN)',
+      '-- ItemEN: itemID -> English name.  ItemZH: Chinese name -> English name.',
+      'WoWTranslate_ItemEN = {',
+    ];
+    for (const id of sortedEnIds) {
+      outLines.push(`[${id}]="${escapeLuaString(itemEN.get(id))}",`);
+    }
+    outLines.push('}');
+    outLines.push('WoWTranslate_ItemZH = {');
+    for (const zh of sortedZhKeys) {
+      outLines.push(`["${escapeLuaString(zh)}"]="${escapeLuaString(itemZH.get(zh))}",`);
+    }
+    outLines.push('}', '');
+
+    fs.writeFileSync(WOWTRANSLATE_ITEMS_PATH, outLines.join('\n'), 'utf8');
+    console.log(
+      `[WoWTranslate] Updated WoWTranslate_ItemData.lua: ${sortedEnIds.length} ItemEN entries, ${sortedZhKeys.length} ItemZH entries`
+    );
   }
 }
 
