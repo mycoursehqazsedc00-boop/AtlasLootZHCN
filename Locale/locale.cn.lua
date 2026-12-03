@@ -2318,5 +2318,4 @@ AL:RegisterTranslations("zhCN", function() return {
 	["Reagents: "] = "材料：",
 	["Learned from: "] = "学习自：",
 	["Skill: "] = "技能：",
-}
-)
+} end)

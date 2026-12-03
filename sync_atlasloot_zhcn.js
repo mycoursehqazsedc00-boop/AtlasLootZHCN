@@ -1681,7 +1681,7 @@ function syncLocaleFiles() {
         cnLocaleContent.slice(0, lastBraceIdx) +
         '\n\t-- Synced AtlasLootZHCN v4.2.0 entries\n' +
         missingLines.join('\n') +
-        '\n}\n)\n';
+        '\n} end)\n';
     }
   }
   fs.writeFileSync(path.join(CN_DIR, 'Locale', 'locale.cn.lua'), cnLocaleContent, 'utf8');
