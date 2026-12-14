@@ -1327,16 +1327,6 @@ Locale\\ItemNameOverrides.lua
 
 Core\\HelperFunctions.lua
 Core\\AtlasLoot.lua
-Core\\Integration.lua
-Core\\Options.lua
-Core\\MinimapButton.lua
-Core\\Bookmarks.lua
-Core\\TextParsing.lua
-Core\\WishList.lua
-Core\\Search.lua
-Core\\Tooltip.lua
-Core\\Templates.xml
-Core\\AtlasLoot.xml
 
 Database\\TooltipStrings.lua
 Database\\Sets.lua
@@ -1354,6 +1344,17 @@ Locale\\locale.menuEN_2.lua
 Database\\Menus.lua
 Locale\\locale.itemsCN_2.lua
 Database\\ButtonRegistry.lua
+
+Core\\Integration.lua
+Core\\Options.lua
+Core\\MinimapButton.lua
+Core\\Bookmarks.lua
+Core\\TextParsing.lua
+Core\\WishList.lua
+Core\\Search.lua
+Core\\Templates.xml
+Core\\AtlasLoot.xml
+Core\\Tooltip.lua
 `;
 
   fs.writeFileSync(path.join(CN_DIR, 'AtlasLootZHCN.toc'), cnTocContent, 'utf8');
