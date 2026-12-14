@@ -346,8 +346,6 @@ function AtlasLoot.ShowItemsFrame(dataID, parentID, title)
 
     if not data then return end
 
-    AtlasLootCharDB.LastBoss = dataID
-
     -- Get AtlasQuest out of the way
     if AtlasQuestInsideFrame then
         AtlasQuestInsideFrame:Hide()
@@ -357,11 +355,11 @@ function AtlasLoot.ShowItemsFrame(dataID, parentID, title)
     AtlasLootItemsFrame.refresh[1] = dataID
     AtlasLootItemsFrame.refresh[2] = parentID
     AtlasLootItemsFrame.refresh[3] = title
-    AtlasLootItemsFrame.refresh[4] = AtlasLoot.AnchorPoint
+    AtlasLootCharDB.LastBoss = dataID
 
     for i = 1, 30 do
         local button = _G["AtlasLootItem_"..i]
-        if UIFrameIsFading(button) or UIFrameIsFlashing(button) then
+        if isDifferentPage and (UIFrameIsFading(button) or UIFrameIsFlashing(button)) then
             UIFrameFadeRemoveFrame(button)
             UIFrameFlashRemoveFrame(button)
             button:SetAlpha(1)
@@ -887,6 +885,7 @@ function AtlasLoot.ItemButton_OnLoad(self)
     end
     self._ContainerBorder = _G[name.."_ContainerBorder"]
     self._ContainerBorderHighlight = _G[name.."_ContainerBorderHighlight"]
+    self.elapsed = TOOLTIP_UPDATE_TIME
 end
 
 local stringArgs = {}
@@ -1004,8 +1003,12 @@ function AtlasLoot.ItemButton_OnEnter(self)
         local spellID = tonumber(string.sub(self.itemID, 2))
         AtlasLootTooltip:SetOwner(self, "ANCHOR_NONE")
         AtlasLootTooltip:SetPoint("BOTTOMLEFT", self, "TOPRIGHT", -(self:GetWidth() / 2), 24)
-        if SpellInfo then
-            AtlasLootTooltip:SetHyperlink("enchant:"..spellID)
+        if SpellInfo or AtlasLootTooltip.SetSpellByID then
+            if SpellInfo then
+                AtlasLootTooltip:SetHyperlink("enchant:"..spellID)
+            else
+                AtlasLootTooltip:SetSpellByID(spellID)
+            end
             local _, _, longCooldown = string.find(AtlasLootTooltipTextRight2:GetText() or "", string.gsub(SPELL_RECAST_TIME_MIN, "%%%.3g", "(.+)"))
             if longCooldown and string.find(longCooldown, "e%+") then
                 longCooldown = tonumber(longCooldown) / 60 / 24
@@ -1053,7 +1056,7 @@ function AtlasLoot.ItemButton_OnEnter(self)
                         AtlasLootItemsFrame.queue[tools[j]] = true
                     end
                     table.insert(stringArgs, (GetItemInfo(tools[j]) or ""))
-                    table.insert(stringArgs, AtlasLoot.CheckBagsForReagent(tools[j]))
+                    table.insert(stringArgs, AtlasLoot.CheckBagsForItem(tools[j]))
                 end
                 AtlasLootTooltip:AddLine(SPELL_TOTEMS..BuildColoredListString(unpack(stringArgs)), 1, 1, 1, false)
             end
@@ -1069,13 +1072,15 @@ function AtlasLoot.ItemButton_OnEnter(self)
                     else
                         table.insert(stringArgs, ((GetItemInfo(reagents[j][1])) or ""))
                     end
-                    table.insert(stringArgs, AtlasLoot.CheckBagsForReagent(reagents[j][1], reagents[j][2]))
+                    table.insert(stringArgs, AtlasLoot.CheckBagsForItem(reagents[j][1], reagents[j][2]))
                 end
                 AtlasLootTooltip:AddLine(SPELL_REAGENTS..BuildColoredListString(unpack(stringArgs)), 1, 1, 1, true)
             end
             if text then
                 AtlasLootTooltip:AddLine(text, 1, 0.82, 0, true)
             end
+            AtlasLootTooltip.spellID = spellID
+            AtlasLoot.AddSourceLine(AtlasLootTooltip)
         end
         if AtlasLootCharDB.ItemIDs then
             AtlasLootTooltip:AddLine(L["SpellID:"].." "..spellID)
@@ -1112,6 +1117,12 @@ function AtlasLoot.ItemButton_OnEnter(self)
             AtlasLootTooltip:SetPoint("BOTTOMLEFT", AtlasLootTooltip2, "TOPLEFT", 0, 0)
         end
     end
+
+    if IsControlKeyDown() and self.dressingroomID and self.dressingroomID ~= 0 then
+        ShowInspectCursor()
+    else
+        ResetCursor()
+    end
 end
 
 function AtlasLoot.ItemButton_OnLeave(self)
@@ -1120,14 +1131,18 @@ function AtlasLoot.ItemButton_OnLeave(self)
     GameTooltip:Hide()
     ShoppingTooltip1:Hide()
     ShoppingTooltip2:Hide()
+    ResetCursor()
 end
 
 function AtlasLoot.ItemButton_OnClick(self, button)
     AtlasLoot.Hewdrop:Close(1)
-    if self.container then
+    local shift = IsShiftKeyDown()
+    local control = IsControlKeyDown()
+    local alt = IsAltKeyDown()
+    if self.container and not (shift or control or alt) then
         AtlasLoot.ShowContainerFrame(self)
         return
-    elseif self.lootpage then
+    elseif self.lootpage and not (shift or control or alt) then
         AtlasLoot.ShowItemsFrame(self.lootpage)
         return
     end
@@ -1135,6 +1150,7 @@ function AtlasLoot.ItemButton_OnClick(self, button)
         return
     end
     local name = self._Name:GetText()
+    if not name then return end
     local _, _, color = string.find(name, "(|c%x%x%x%x%x%x%x%x)")
     color = color or NORMAL_FONT_COLOR_CODE
     name = string.gsub(name, "|c%x%x%x%x%x%x%x%x", "")
@@ -1170,13 +1186,13 @@ function AtlasLoot.ItemButton_OnClick(self, button)
             link = string.format("%s|Henchant:%d|h[%s]|h|r", color, spellID, name)
         end
     end
-    if IsShiftKeyDown() then
+    if shift then
         if chatEditBox and chatEditBox:IsVisible() then
             chatEditBox:Insert(link)
         else
             AtlasLoot.SayItemReagents(self.itemID, color, name)
         end
-    elseif IsAltKeyDown() then
+    elseif alt then
         if dataSource == "WishList" then
             AtlasLoot.DeleteFromWishList(self.itemID)
         elseif dataSource == "SearchResult" then
@@ -1184,7 +1200,7 @@ function AtlasLoot.ItemButton_OnClick(self, button)
         else
             AtlasLoot.AddToWishlist(self.itemID, texture, self.itemIDName, self.itemIDExtra, dataID.."|"..dataSource)
         end
-    elseif IsControlKeyDown() then
+    elseif control then
         if self.dressingroomID and self.dressingroomID ~= 0 then
             DressUpItemLink(self.dressingroomID)
         end
@@ -1208,6 +1224,15 @@ function AtlasLoot.ItemButton_OnClick(self, button)
                 end
             end
         end
+    end
+end
+
+function AtlasLoot.ItemButton_OnUpdate(self, elapsed)
+    self.elapsed = self.elapsed - elapsed
+    if self.elapsed > 0 then return end
+    self.elapsed = TOOLTIP_UPDATE_TIME
+    if AtlasLootTooltip:IsOwned(self) then
+        AtlasLoot.ItemButton_OnEnter(self)
     end
 end
 
@@ -1336,6 +1361,10 @@ function AtlasLoot.ShowContainerFrame(self)
     AtlasLootItemsFrameContainer:SetHeight(y + 11)
 end
 
+function AtlasLoot.ContainerItem_OnLoad(self)
+    self.elapsed = TOOLTIP_UPDATE_TIME
+end
+
 function AtlasLoot.ContainerItem_OnEnter(self)
     local itemID = self.itemID
     if not itemID then return end
@@ -1347,11 +1376,18 @@ function AtlasLoot.ContainerItem_OnEnter(self)
         AtlasLootTooltip:AddLine(L["ItemID:"].." "..itemID)
     end
     AtlasLootTooltip:Show()
+
+    if IsControlKeyDown() then
+        ShowInspectCursor()
+    else
+        ResetCursor()
+    end
 end
 
 function AtlasLoot.ContainerItem_OnLeave(self)
     AtlasLootTooltip:Hide()
     AtlasLootTooltip.itemID = nil
+    ResetCursor()
 end
 
 function AtlasLoot.ContainerItem_OnClick(self, button)
@@ -1380,6 +1416,15 @@ function AtlasLoot.ContainerItem_OnClick(self, button)
         else
             AtlasLoot.AddToWishlist(itemID, tex, name, self.itemIDExtra, dataID.."|"..dataSource)
         end
+    end
+end
+
+function AtlasLoot.ContainerItem_OnUpdate(self, elapsed)
+    self.elapsed = self.elapsed - elapsed
+    if self.elapsed > 0 then return end
+    self.elapsed = TOOLTIP_UPDATE_TIME
+    if AtlasLootTooltip:IsOwned(self) then
+        AtlasLoot.ContainerItem_OnEnter(self)
     end
 end
 

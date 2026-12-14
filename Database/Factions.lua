@@ -5,7 +5,7 @@ AtlasLoot_Data["AtlasLootRepItems"] = {
         { 3, 22681, "INV_Jewelry_Ring_33", "=q3=虔敬指环", "=ds=#s13#" },
         { 4, 22680, "INV_Jewelry_Ring_01", "=q3=果断指环", "=ds=#s13#" },
         { 5, 22688, "INV_Weapon_ShortBlade_03", "=q3=维里蒙德的庇护", "=ds=#h3#, #w4#" },
-        { 6, 22679, "INV_Misc_Bag_17", "=q3=补给袋", "=ds=#m12# #e10#" },
+        { 6, 22679, "INV_Misc_Bag_17", "=q3=补给袋", "=ds=#e10#" },
         { 8, 22523, "INV_Misc_Token_ArgentDawn", "=q2=黎明徽记", "=ds=#e22#" },
         { 16, 22657, "INV_Jewelry_Amulet_04", "=q4=黎明护符", "=ds=#s2#" },
         { 17, 22659, "INV_Jewelry_Amulet_04", "=q4=黎明勋章", "=ds=#s2#" },

@@ -454,7 +454,7 @@ AL:RegisterTranslations("zhCN", function() return {
     ["Smokywood Pastures Vendor"] = "烟林牧场商人",
     ["Solus the Eternal"] = "永恒者索鲁斯",
     ["Sorcerer's Regalia"] = "巫师",
-    ["Sothos and Jarien"] = "索托斯/亚雷恩",
+    ["Sothos & Jarien"] = "索托斯/亚雷恩",
     ["Soulcloth Embrace"] = "灵魂布之拥",
     ["Soulforge Armor"] = "魂铸",
     ["Spectral Citizen"] = "鬼魂市民",
@@ -2222,6 +2222,7 @@ AL:RegisterTranslations("zhCN", function() return {
     ["Wound Poison IV"] = "致伤毒药 IV",
 
 	-- Synced AtlasLootZHCN v4.2.0 entries
+	["Sothos and Jarien"] = "索托斯/亚雷恩",
 	["Alchemy"] = "炼金术",
 	["Blacksmithing"] = "锻造",
 	["Enchanting"] = "附魔",

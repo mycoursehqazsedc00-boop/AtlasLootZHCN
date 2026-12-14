@@ -153,7 +153,7 @@ AtlasLoot_Data["AtlasLootWorldEvents"] = {
         { 21, 22282, "INV_Shirt_Purple_01", "=q1=紫色宴会服", "=q1=#m4# =ds=#s5#" },
     },
     Halloween1 = {
-        { 1, 20400, "INV_Misc_Food_59", "=q2=南瓜袋", "=ds=#m21# #e10#" },
+        { 1, 20400, "INV_Misc_Food_59", "=q2=南瓜袋", "=ds=#e10#" },
         { 3, 18633, "INV_Misc_Food_26", "=q1=斯泰林的乳酸棒棒糖", "=ds=#e2#" },
         { 4, 18632, "INV_Misc_Food_30", "=q1=月溪节日糖", "=ds=#e2#" },
         { 5, 18635, "INV_Misc_Food_27", "=q1=蓓拉的夹心巧克力", "=ds=#e2#" },
